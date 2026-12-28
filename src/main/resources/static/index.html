@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TP2 Banque — Interface Web</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --ok: #22c55e;
+            --err: #ef4444;
+            --border: #334155;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+        h1 { margin: 0 0 6px; font-size: 1.5rem; }
+        .sub { color: var(--muted); margin-bottom: 20px; font-size: 0.9rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+        .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--accent); }
+        .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        input, select, button {
+            padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+            background: #0f172a; color: var(--text); font-size: 0.9rem;
+        }
+        input, select { flex: 1 1 140px; }
+        button { background: var(--accent); color: #0f172a; font-weight: 600; cursor: pointer; border: none; }
+        button.secondary { background: #334155; color: var(--text); }
+        button.danger { background: var(--err); color: #fff; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+        th, td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: left; }
+        .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; background: #334155; }
+        #feedback {
+            margin-bottom: 16px; padding: 10px 14px; border-radius: 8px;
+            background: var(--panel); border-left: 4px solid var(--accent); display: none;
+        }
+        #feedback.ok { border-left-color: var(--ok); display: block; }
+        #feedback.err { border-left-color: var(--err); display: block; }
+    </style>
+</head>
+<body>
+<h1>E-Banking TP2 — Console Web</h1>
+<div class="sub">Connectée à <code>/api/customers</code>, <code>/api/accounts</code> et <code>/api/operations</code></div>
+
+<div id="feedback"></div>
+
+<div class="grid">
+    <!-- 1. CLIENTS -->
+    <section class="card">
+        <h2>1. Clients</h2>
+        <form id="customerForm" class="row">
+            <input id="custName" placeholder="Nom complet" required />
+            <input id="custEmail" type="email" placeholder="Email" required />
+            <button type="submit">Ajouter</button>
+        </form>
+        <div class="row">
+            <button type="button" class="secondary" onclick="loadCustomers()">Actualiser</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>Nom</th><th>Email</th><th></th></tr></thead>
+            <tbody id="customersBody"></tbody>
+        </table>
+    </section>
+
+    <!-- 2. COMPTES -->
+    <section class="card">
+        <h2>2. Comptes bancaires</h2>
+        <form id="accountForm" class="row">
+            <select id="accCustomerId" required></select>
+            <select id="accType">
+                <option value="CURRENT">CURRENT (Courant)</option>
+                <option value="SAVING">SAVING (Épargne)</option>
+            </select>
+            <select id="accCurrency">
+                <option value="FCFA">FCFA</option>
+                <option value="EURO">EURO</option>
+            </select>
+            <input id="accBalance" type="number" step="0.01" min="0" value="10000" placeholder="Solde initial" required />
+            <input id="accExtra" type="number" step="0.01" placeholder="Découvert / Taux (%)" />
+            <button type="submit">Créer compte</button>
+        </form>
+        <div class="row">
+            <button type="button" class="secondary" onclick="loadAccounts()">Actualiser</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Solde</th><th>Statut</th><th>Action</th></tr></thead>
+            <tbody id="accountsBody"></tbody>
+        </table>
+    </section>
+
+    <!-- 3. OPÉRATIONS -->
+    <section class="card">
+        <h2>3. Crédit / Débit</h2>
+        <form id="opForm" class="row">
+            <select id="opType">
+                <option value="credit">CRÉDIT</option>
+                <option value="debit">DÉBIT</option>
+            </select>
+            <select id="opAccountId" required></select>
+            <input id="opAmount" type="number" step="0.01" min="0.01" placeholder="Montant" required />
+            <input id="opDesc" placeholder="Motif" />
+            <button type="submit">Exécuter</button>
+        </form>
+
+        <h2>4. Virement</h2>
+        <form id="transferForm" class="row">
+            <select id="srcAccountId" required></select>
+            <select id="dstAccountId" required></select>
+            <input id="trAmount" type="number" step="0.01" min="0.01" placeholder="Montant" required />
+            <button type="submit">Virer</button>
+        </form>
+    </section>
+
+    <!-- 4. HISTORIQUE -->
+    <section class="card">
+        <h2>5. Historique d'un compte</h2>
+        <div class="row">
+            <select id="histAccountId"></select>
+            <button type="button" class="secondary" onclick="loadHistory()">Charger</button>
+        </div>
+        <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Motif</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+        </table>
+    </section>
+</div>
+
+<script>
+    const API = '';
+
+    function notify(msg, isError = false) {
+        const el = document.getElementById('feedback');
+        el.textContent = msg;
+        el.className = isError ? 'err' : 'ok';
+    }
+
+    async function apiFetch(url, options = {}) {
+        const res = await fetch(API + url, {
+            headers: { 'Content-Type': 'application/json' },
+            ...options
+        });
+        if (!res.ok) {
+            const text = await res.text();
+            throw new Error(text || `Erreur HTTP ${res.status}`);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    async function loadCustomers() {
+        const customers = await apiFetch('/api/customers');
+        const tbody = document.getElementById('customersBody');
+        tbody.innerHTML = customers.map(c => `
+        <tr>
+          <td>${c.id}</td>
+          <td>${c.name}</td>
+          <td>${c.email}</td>
+          <td><button class="danger" onclick="deleteCustomer(${c.id})">X</button></td>
+        </tr>
+      `).join('');
+
+        const sel = document.getElementById('accCustomerId');
+        sel.innerHTML = customers.map(c => `<option value="${c.id}">#${c.id} — ${c.name}</option>`).join('');
+    }
+
+    async function deleteCustomer(id) {
+        try {
+            await apiFetch(`/api/customers/${id}`, { method: 'DELETE' });
+            notify(`Client #${id} supprimé.`);
+            await loadCustomers();
+        } catch (e) { notify(e.message, true); }
+    }
+
+    async function loadAccounts() {
+        const accounts = await apiFetch('/api/accounts');
+        const tbody = document.getElementById('accountsBody');
+        tbody.innerHTML = accounts.map(a => `
+        <tr>
+          <td title="${a.id}">${a.id.slice(0, 8)}…</td>
+          <td><span class="badge">${a.type}</span></td>
+          <td>${a.balance} ${a.currency}</td>
+          <td>${a.status}</td>
+          <td>
+            <button class="secondary" onclick="toggleStatus('${a.id}', '${a.status === 'ACTIVATED' ? 'SUSPENDED' : 'ACTIVATED'}')">
+              ${a.status === 'ACTIVATED' ? 'Suspendre' : 'Activer'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+        const options = accounts.map(a => `<option value="${a.id}">${a.id.slice(0, 8)}… (${a.currency})</option>`).join('');
+        for (const id of ['opAccountId', 'srcAccountId', 'dstAccountId', 'histAccountId']) {
+            document.getElementById(id).innerHTML = options;
+        }
+    }
+
+    async function toggleStatus(id, status) {
+        try {
+            await apiFetch(`/api/accounts/${id}/status?status=${status}`, { method: 'PATCH' });
+            notify(`Statut mis à jour : ${status}`);
+            await loadAccounts();
+        } catch (e) { notify(e.message, true); }
+    }
+
+    async function loadHistory() {
+        const id = document.getElementById('histAccountId').value;
+        if (!id) return;
+        try {
+            const ops = await apiFetch(`/api/operations/account/${id}`);
+            const tbody = document.getElementById('historyBody');
+            tbody.innerHTML = ops.map(o => `
+          <tr>
+            <td>${new Date(o.operationDate).toLocaleString()}</td>
+            <td><span class="badge">${o.type}</span></td>
+            <td>${o.amount}</td>
+            <td>${o.description || ''}</td>
+          </tr>
+        `).join('');
+        } catch (e) { notify(e.message, true); }
+    }
+
+    document.getElementById('customerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            await apiFetch('/api/customers', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: document.getElementById('custName').value,
+                    email: document.getElementById('custEmail').value
+                })
+            });
+            e.target.reset();
+            notify('Client créé.');
+            await loadCustomers();
+        } catch (err) { notify(err.message, true); }
+    });
+
+    document.getElementById('accountForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const type = document.getElementById('accType').value;
+        const extraVal = parseFloat(document.getElementById('accExtra').value);
+        const payload = {
+            customerId: Number(document.getElementById('accCustomerId').value),
+            type,
+            currency: document.getElementById('accCurrency').value,
+            initialBalance: Number(document.getElementById('accBalance').value),
+            overDraft: type === 'CURRENT' && !Number.isNaN(extraVal) ? extraVal : null,
+            interestRate: type === 'SAVING' && !Number.isNaN(extraVal) ? extraVal : null
+        };
+        try {
+            await apiFetch('/api/accounts', { method: 'POST', body: JSON.stringify(payload) });
+            notify('Compte créé.');
+            await loadAccounts();
+        } catch (err) { notify(err.message, true); }
+    });
+
+    document.getElementById('opForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const type = document.getElementById('opType').value;
+        const accountId = document.getElementById('opAccountId').value;
+        try {
+            await apiFetch(`/api/operations/${type}`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    accountId,
+                    amount: Number(document.getElementById('opAmount').value),
+                    description: document.getElementById('opDesc').value
+                })
+            });
+            notify(`Opération ${type.toUpperCase()} effectuée.`);
+            await loadAccounts();
+            document.getElementById('histAccountId').value = accountId;
+            await loadHistory();
+        } catch (err) { notify(err.message, true); }
+    });
+
+    document.getElementById('transferForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const src = document.getElementById('srcAccountId').value;
+        try {
+            await apiFetch('/api/operations/transfer', {
+                method: 'POST',
+                body: JSON.stringify({
+                    sourceAccountId: src,
+                    destinationAccountId: document.getElementById('dstAccountId').value,
+                    amount: Number(document.getElementById('trAmount').value)
+                })
+            });
+            notify('Virement effectué.');
+            await loadAccounts();
+            document.getElementById('histAccountId').value = src;
+            await loadHistory();
+        } catch (err) { notify(err.message, true); }
+    });
+
+    (async function init() {
+        try {
+            await loadCustomers();
+            await loadAccounts();
+        } catch (e) { notify('Impossible de charger les données : ' + e.message, true); }
+    })();
+</script>
+</body>
+</html>
